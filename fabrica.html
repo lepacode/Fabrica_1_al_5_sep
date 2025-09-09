@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dashboard Inventario</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: { sans: ['Inter', 'system-ui', 'Segoe UI', 'Roboto', 'Arial'] },
+          }
+        }
+      }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+      .card { transition: transform .2s ease, box-shadow .2s ease; }
+      .card:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(0,0,0,.08); }
+    </style>
+  </head>
+  <body class="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 p-2 md:p-6">
+    <main class="max-w-7xl mx-auto space-y-6">
+      <header id="header" class="text-center opacity-0 translate-y-10 transition-all duration-700">
+        <h1 class="text-3xl md:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600 mb-2">Dashboard Inventario</h1>
+        <p class="text-sm md:text-lg text-gray-600">Balance Completo de Operarios - Septiembre 2025</p>
+      </header>
+
+      <section class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-6">
+        <div class="card bg-white rounded-2xl shadow p-4 md:p-6 flex items-center justify-between">
+          <div>
+            <p class="text-xs md:text-sm text-gray-600 font-medium">Total Fardos</p>
+            <p id="totalFardos" class="text-2xl md:text-4xl font-bold text-blue-600 mt-1">0</p>
+          </div>
+          <i data-lucide="package" class="w-8 h-8 md:w-12 md:h-12 text-blue-600 opacity-80"></i>
+        </div>
+        <div class="card bg-white rounded-2xl shadow p-4 md:p-6 flex items-center justify-between">
+          <div>
+            <p class="text-xs md:text-sm text-gray-600 font-medium">Total Paquetes</p>
+            <p id="totalPaquetes" class="text-2xl md:text-4xl font-bold text-green-600 mt-1">0</p>
+          </div>
+          <i data-lucide="trending-up" class="w-8 h-8 md:w-12 md:h-12 text-green-600 opacity-80"></i>
+        </div>
+        <div class="card bg-white rounded-2xl shadow p-4 md:p-6 flex items-center justify-between">
+          <div>
+            <p class="text-xs md:text-sm text-gray-600 font-medium">Operarios Activos</p>
+            <p class="text-2xl md:text-4xl font-bold text-purple-600 mt-1">3</p>
+          </div>
+          <i data-lucide="users" class="w-8 h-8 md:w-12 md:h-12 text-purple-600 opacity-80"></i>
+        </div>
+        <div class="card bg-white rounded-2xl shadow p-4 md:p-6 flex items-center justify-between">
+          <div>
+            <p class="text-xs md:text-sm text-gray-600 font-medium">Material Usado</p>
+            <p id="totalMaterial" class="text-2xl md:text-4xl font-bold text-orange-600 mt-1">0</p>
+          </div>
+          <i data-lucide="box" class="w-8 h-8 md:w-12 md:h-12 text-orange-600 opacity-80"></i>
+        </div>
+      </section>
+
+      <section class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl shadow p-6">
+          <div class="flex items-center mb-6">
+            <i data-lucide="package" class="w-6 h-6 text-blue-600 mr-3"></i>
+            <h3 class="text-xl font-bold text-gray-800">Distribución de Fardos</h3>
+          </div>
+          <div class="grid md:grid-cols-2 gap-4">
+            <div class="h-[280px]"><canvas id="chartFardos"></canvas></div>
+            <div id="legendFardos" class="space-y-3"></div>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl shadow p-6">
+          <div class="flex items-center mb-6">
+            <i data-lucide="shopping-bag" class="w-6 h-6 text-green-600 mr-3"></i>
+            <h3 class="text-xl font-bold text-gray-800">Distribución de Paquetes</h3>
+          </div>
+          <div class="grid md:grid-cols-2 gap-4">
+            <div class="h-[280px]"><canvas id="chartPaquetes"></canvas></div>
+            <div id="legendPaquetes" class="space-y-3"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="bg-white rounded-2xl shadow p-6">
+        <div class="flex items-center mb-6">
+          <i data-lucide="activity" class="w-6 h-6 text-purple-600 mr-3"></i>
+          <h3 class="text-xl font-bold text-gray-800">Evolución Diaria de Paquetes</h3>
+        </div>
+        <div class="h-[350px]"><canvas id="chartLinea"></canvas></div>
+      </section>
+
+      <section class="bg-white rounded-2xl shadow p-6">
+        <div class="flex items-center mb-6">
+          <i data-lucide="users" class="w-6 h-6 text-indigo-600 mr-3"></i>
+          <h3 class="text-xl font-bold text-gray-800">Comparativa de Operarios</h3>
+        </div>
+        <div class="grid md:grid-cols-2 gap-6">
+          <div class="h-[300px]"><canvas id="chartFardosBar"></canvas></div>
+          <div class="h-[300px]"><canvas id="chartPaquetesBar"></canvas></div>
+        </div>
+      </section>
+
+      <section class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <div class="xl:col-span-2 bg-white rounded-2xl shadow p-6">
+          <div class="flex items-center mb-6">
+            <i data-lucide="box" class="w-6 h-6 text-orange-600 mr-3"></i>
+            <h3 class="text-xl font-bold text-gray-800">Material Utilizado por Día</h3>
+          </div>
+          <div id="listaMaterial" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-h-96 overflow-y-auto"></div>
+        </div>
+        <div class="bg-white rounded-2xl shadow p-6">
+          <h3 class="text-xl font-bold text-gray-800 mb-6">Resumen por Categoría</h3>
+          <div class="h-[250px]"><canvas id="chartCategorias"></canvas></div>
+          <div id="listaCategorias" class="mt-4 space-y-2"></div>
+        </div>
+      </section>
+
+      <section id="detalleOperarios" class="grid grid-cols-1 md:grid-cols-3 gap-6"></section>
+    </main>
+
+    <script>
+      // Datos (equivalentes a los del componente original)
+      const operariosData = [
+        {
+          name: 'Nico',
+          totalFardos: 11,
+          totalPaquetes: 702,
+          color: '#3B82F6',
+          entregas: [
+            { fecha: '05-sep', tipo: 'Consorcio 80x110', fardos: 2, paquetes: 120 },
+            { fecha: '04-sep', tipo: 'Consorcio 80x110', fardos: 1, paquetes: 60 },
+            { fecha: '03-sep', tipo: 'Consorcio 80x110', fardos: 4, paquetes: 240 },
+            { fecha: '02-sep', tipo: 'Naranja', fardos: 3, paquetes: 42 },
+            { fecha: '02-sep', tipo: 'Consorcio', fardos: 1, paquetes: 60 },
+            { fecha: '01-sep', tipo: 'Naranja', fardos: 4, paquetes: 56 }
+          ]
+        },
+        {
+          name: 'Alexis',
+          totalFardos: 12,
+          totalPaquetes: 834,
+          color: '#10B981',
+          entregas: [
+            { fecha: '05-sep', tipo: 'Consorcio 60x90', fardos: 3, paquetes: 270 },
+            { fecha: '04-sep', tipo: 'Consorcio 45x60', fardos: 2, paquetes: 160 },
+            { fecha: '03-sep', tipo: 'Consorcio 80x110', fardos: 1, paquetes: 60 },
+            { fecha: '03-sep', tipo: 'Consorcio 45x60', fardos: 2, paquetes: 160 },
+            { fecha: '02-sep', tipo: 'Arena', fardos: 2, paquetes: 40 },
+            { fecha: '02-sep', tipo: 'Tachito 45x60', fardos: 1, paquetes: 80 },
+            { fecha: '01-sep', tipo: 'Cristal Arena', fardos: 4, paquetes: 64 }
+          ]
+        },
+        {
+          name: 'Franco',
+          totalFardos: 9,
+          totalPaquetes: 188,
+          color: '#F59E0B',
+          entregas: [
+            { fecha: '05-sep', tipo: 'Cristal 15x25', paquetes: 20 },
+            { fecha: '05-sep', tipo: 'Consorcio 45x60', fardos: 2, paquetes: 160 },
+            { fecha: '04-sep', tipo: 'Cristal 15x25', fardos: 1, paquetes: 12 },
+            { fecha: '03-sep', tipo: 'Cristal 15x25', fardos: 1, paquetes: 12 },
+            { fecha: '02-sep', tipo: 'Cristal 15x25', fardos: 1, paquetes: 40 },
+            { fecha: '02-sep', tipo: 'Cristal 30x40', fardos: 1, paquetes: 60 },
+            { fecha: '01-sep', tipo: 'Cristal', fardos: 2, paquetes: 24 }
+          ]
+        }
+      ];
+
+      const materialUtilizado = [
+        { fecha: '05-sep', tipo: 'Bolsa residuos 45x60 naranja', cantidad: 160, categoria: 'Bolsas' },
+        { fecha: '05-sep', tipo: 'Bolsa consorcio 80x110 azul', cantidad: 120, categoria: 'Bolsas' },
+        { fecha: '05-sep', tipo: 'Cinta autoadhesiva grande', cantidad: 2, categoria: 'Accesorios' },
+        { fecha: '04-sep', tipo: 'Material Negro', cantidad: 16, categoria: 'Material' },
+        { fecha: '04-sep', tipo: 'Bolsa consorcio 80x110 azul', cantidad: 240, categoria: 'Bolsas' },
+        { fecha: '03-sep', tipo: 'Material Negro', cantidad: 11, categoria: 'Material' },
+        { fecha: '03-sep', tipo: 'Cinta autoadhesiva grande', cantidad: 2, categoria: 'Accesorios' },
+        { fecha: '03-sep', tipo: 'Bolsa consorcio 80x110 azul', cantidad: 60, categoria: 'Bolsas' },
+        { fecha: '02-sep', tipo: 'Material Negro', cantidad: 8, categoria: 'Material' },
+        { fecha: '01-sep', tipo: 'Material de baja', cantidad: 2, categoria: 'Material' },
+        { fecha: '01-sep', tipo: 'Material Negro', cantidad: 2, categoria: 'Material' }
+      ];
+
+      // Procesados
+      const pieDataFardos = operariosData.map(op => ({ name: op.name, value: op.totalFardos, color: op.color }));
+      const pieDataPaquetes = operariosData.map(op => ({ name: op.name, value: op.totalPaquetes, color: op.color }));
+      const datosPorDia = [
+        { dia: '01-sep', Nico: 116, Alexis: 64, Franco: 24 },
+        { dia: '02-sep', Nico: 102, Alexis: 120, Franco: 100 },
+        { dia: '03-sep', Nico: 240, Alexis: 220, Franco: 12 },
+        { dia: '04-sep', Nico: 60, Alexis: 160, Franco: 12 },
+        { dia: '05-sep', Nico: 120, Alexis: 270, Franco: 180 }
+      ];
+      const resumenMaterial = materialUtilizado.reduce((acc, item) => {
+        if (!acc[item.categoria]) acc[item.categoria] = 0;
+        acc[item.categoria] += item.cantidad;
+        return acc;
+      }, {});
+      const materialChart = Object.entries(resumenMaterial).map(([categoria, cantidad]) => ({ categoria, cantidad }));
+
+      const totalFardos = operariosData.reduce((s, op) => s + op.totalFardos, 0);
+      const totalPaquetes = operariosData.reduce((s, op) => s + op.totalPaquetes, 0);
+      const totalMaterial = materialUtilizado.reduce((s, it) => s + it.cantidad, 0);
+
+      // Helpers
+      function categoriaClasses(c) {
+        if (c === 'Bolsas') return 'bg-blue-100 text-blue-800';
+        if (c === 'Material') return 'bg-gray-100 text-gray-800';
+        return 'bg-green-100 text-green-800';
+      }
+
+      // Render Header animado
+      setTimeout(() => {
+        const h = document.getElementById('header');
+        h.classList.remove('opacity-0', 'translate-y-10');
+        h.classList.add('opacity-100', 'translate-y-0');
+      }, 150);
+
+      // Totales
+      document.getElementById('totalFardos').textContent = totalFardos.toLocaleString();
+      document.getElementById('totalPaquetes').textContent = totalPaquetes.toLocaleString();
+      document.getElementById('totalMaterial').textContent = totalMaterial.toLocaleString();
+
+      // Leyendas helper
+      function renderLegend(containerId, data, total) {
+        const el = document.getElementById(containerId);
+        el.innerHTML = '';
+        data.forEach(item => {
+          const pct = ((item.value / total) * 100).toFixed(1);
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between p-3 bg-gray-50 rounded-lg';
+          row.innerHTML = `
+            <div class="flex items-center">
+              <span class="w-4 h-4 rounded-full mr-3" style="background:${item.color}"></span>
+              <span class="font-medium">${item.name}</span>
+            </div>
+            <div class="text-right">
+              <span class="font-bold">${item.value}</span>
+              <span class="text-sm text-gray-500 ml-1">(${pct}%)</span>
+            </div>
+          `;
+          el.appendChild(row);
+        });
+      }
+
+      // Chart.js defaults
+      Chart.defaults.font.family = 'Inter, system-ui, Segoe UI, Roboto, Arial';
+      Chart.defaults.plugins.legend.display = false;
+      const gridColor = 'rgba(148,163,184,.35)';
+
+      // Doughnut Fardos
+      new Chart(document.getElementById('chartFardos'), {
+        type: 'doughnut',
+        data: {
+          labels: pieDataFardos.map(d => d.name),
+          datasets: [{
+            data: pieDataFardos.map(d => d.value),
+            backgroundColor: pieDataFardos.map(d => d.color),
+            borderWidth: 0
+          }]
+        },
+        options: { cutout: '60%', animation: { duration: 1200 } }
+      });
+      renderLegend('legendFardos', pieDataFardos, totalFardos);
+
+      // Doughnut Paquetes
+      new Chart(document.getElementById('chartPaquetes'), {
+        type: 'doughnut',
+        data: {
+          labels: pieDataPaquetes.map(d => d.name),
+          datasets: [{
+            data: pieDataPaquetes.map(d => d.value),
+            backgroundColor: pieDataPaquetes.map(d => d.color),
+            borderWidth: 0
+          }]
+        },
+        options: { cutout: '60%', animation: { duration: 1200, delay: 200 } }
+      });
+      renderLegend('legendPaquetes', pieDataPaquetes, totalPaquetes);
+
+      // Línea evolución diaria
+      new Chart(document.getElementById('chartLinea'), {
+        type: 'line',
+        data: {
+          labels: datosPorDia.map(d => d.dia),
+          datasets: [
+            { label: 'Nico', data: datosPorDia.map(d => d.Nico), borderColor: '#3B82F6', backgroundColor: 'rgba(59,130,246,.15)', borderWidth: 3, pointRadius: 4, tension: .35, fill: false },
+            { label: 'Alexis', data: datosPorDia.map(d => d.Alexis), borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,.15)', borderWidth: 3, pointRadius: 4, tension: .35, fill: false },
+            { label: 'Franco', data: datosPorDia.map(d => d.Franco), borderColor: '#F59E0B', backgroundColor: 'rgba(245,158,11,.15)', borderWidth: 3, pointRadius: 4, tension: .35, fill: false }
+          ]
+        },
+        options: {
+          scales: {
+            x: { grid: { color: gridColor } },
+            y: { grid: { color: gridColor } }
+          },
+          plugins: { legend: { display: true } }
+        }
+      });
+
+      // Barras comparativas
+      new Chart(document.getElementById('chartFardosBar'), {
+        type: 'bar',
+        data: {
+          labels: operariosData.map(o => o.name),
+          datasets: [{ label: 'Fardos', data: operariosData.map(o => o.totalFardos), backgroundColor: '#3B82F6', borderRadius: 6 }]
+        },
+        options: { scales: { x: { grid: { display: false } }, y: { grid: { color: gridColor } } } }
+      });
+      new Chart(document.getElementById('chartPaquetesBar'), {
+        type: 'bar',
+        data: {
+          labels: operariosData.map(o => o.name),
+          datasets: [{ label: 'Paquetes', data: operariosData.map(o => o.totalPaquetes), backgroundColor: '#10B981', borderRadius: 6 }]
+        },
+        options: { scales: { x: { grid: { display: false } }, y: { grid: { color: gridColor } } } }
+      });
+
+      // Material listado
+      const listaMat = document.getElementById('listaMaterial');
+      materialUtilizado.forEach((item, index) => {
+        const card = document.createElement('div');
+        card.className = 'p-4 border border-gray-200 rounded-xl hover:shadow-md transition-all duration-300 transform hover:scale-105';
+        card.innerHTML = `
+          <div class="flex justify-between items-start mb-2">
+            <span class="text-xs text-gray-500 font-medium">${item.fecha}</span>
+            <span class="text-lg font-bold text-orange-600">${item.cantidad}</span>
+          </div>
+          <p class="text-sm font-medium text-gray-800 leading-tight">${item.tipo}</p>
+          <span class="inline-block mt-2 px-2 py-1 text-xs rounded-full ${categoriaClasses(item.categoria)}">${item.categoria}</span>
+        `;
+        listaMat.appendChild(card);
+      });
+
+      // Categorías: gráfico + lista
+      new Chart(document.getElementById('chartCategorias'), {
+        type: 'bar',
+        data: {
+          labels: materialChart.map(i => i.categoria),
+          datasets: [{ label: 'Cantidad', data: materialChart.map(i => i.cantidad), backgroundColor: '#F59E0B', borderRadius: 6 }]
+        },
+        options: {
+          indexAxis: 'y',
+          scales: { x: { grid: { color: gridColor } }, y: { grid: { display: false } } }
+        }
+      });
+      const listaCat = document.getElementById('listaCategorias');
+      materialChart.forEach((item, index) => {
+        const row = document.createElement('div');
+        row.className = 'flex justify-between items-center p-2 bg-gray-50 rounded';
+        row.innerHTML = `<span class="font-medium">${item.categoria}</span><span class="font-bold text-orange-600">${item.cantidad}</span>`;
+        listaCat.appendChild(row);
+      });
+
+      // Detalle por operario
+      const detalle = document.getElementById('detalleOperarios');
+      operariosData.forEach((op, idx) => {
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-2xl shadow p-6';
+        card.style.borderTop = `4px solid ${op.color}`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-xl font-bold" style="color:${op.color}">${op.name}</h3>
+            <div class="text-right">
+              <p class="text-sm text-gray-600">Totales</p>
+              <p class="font-bold">${op.totalFardos} fardos</p>
+              <p class="font-bold">${op.totalPaquetes} paquetes</p>
+            </div>
+          </div>
+          <div class="space-y-3 max-h-64 overflow-y-auto" id="entregas-${idx}"></div>
+        `;
+        detalle.appendChild(card);
+        const cont = card.querySelector('#entregas-' + idx);
+        op.entregas.forEach((e) => {
+          const item = document.createElement('div');
+          item.className = 'p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors';
+          item.innerHTML = `
+            <div class="flex justify-between items-start mb-1">
+              <span class="font-medium text-sm">${e.fecha}</span>
+              <span class="font-bold text-sm" style="color:${op.color}">${e.paquetes} paq.</span>
+            </div>
+            <p class="text-xs text-gray-600 leading-tight">${e.tipo}</p>
+            ${e.fardos ? `<p class="text-xs text-gray-500 mt-1">${e.fardos} fardos</p>` : ''}
+          `;
+          cont.appendChild(item);
+        });
+      });
+
+      // Activar iconos Lucide
+      lucide.createIcons();
+    </script>
+  </body>
+</html>
